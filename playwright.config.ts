@@ -18,9 +18,12 @@ function projectRoot(start: string) {
   return directory;
 }
 
-dotenv.config({ path: path.join(projectRoot(process.cwd()), '.env') });
+dotenv.config({ path: path.join(projectRoot(__dirname), '.env') });
 
 const isCI = !!process.env.CI;
+const medusaBaseUrl = (
+  process.env.MEDUSA_BASE_URL ?? 'https://ec-medusa-app.onrender.com'
+).replace(/\/$/, '');
 
 export default defineConfig({
   testDir: './tests',
@@ -39,7 +42,7 @@ export default defineConfig({
   expect: { timeout: 5_000 },
 
   use: {
-    baseURL: process.env.MEDUSA_BASE_URL ?? 'http://localhost:9000',
+    baseURL: medusaBaseUrl,
     trace: isCI ? 'on-first-retry' : 'retain-on-failure',
     screenshot: 'on',
     video: 'on',
@@ -64,7 +67,7 @@ export default defineConfig({
       }),
       use: {
         ...devices['Desktop Chrome'],
-        baseURL: 'https://ec-medusa-app.onrender.com/app',
+        baseURL: `${medusaBaseUrl}/app`,
       },
     },
     // Marketplace stays out of this run until MARKETPLACE_BASE_URL is set.

@@ -4,10 +4,10 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "playwright test",
+    "test": "bddgen && playwright test",
     "test:smoke": "node scripts/run-api-smoke.mjs",
-    "test:headed": "playwright test --headed",
-    "test:ui": "playwright test --ui",
+    "test:headed": "bddgen && playwright test --headed",
+    "test:ui": "bddgen && playwright test --ui",
     "report": "playwright show-report"
   },
   "keywords": [],
