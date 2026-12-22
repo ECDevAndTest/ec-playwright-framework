@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { defineConfig, devices } from '@playwright/test';
 import dotenv from 'dotenv';
+import { defineBddProject } from 'playwright-bdd';
 
 function projectRoot(start: string) {
   let directory = path.resolve(start);
@@ -17,9 +18,12 @@ function projectRoot(start: string) {
   return directory;
 }
 
-dotenv.config({ path: path.join(projectRoot(process.cwd()), '.env') });
+dotenv.config({ path: path.join(projectRoot(__dirname), '.env') });
 
 const isCI = !!process.env.CI;
+const medusaBaseUrl = (
+  process.env.MEDUSA_BASE_URL ?? 'https://ec-medusa-app.onrender.com'
+).replace(/\/$/, '');
 
 export default defineConfig({
   testDir: './tests',
@@ -38,7 +42,7 @@ export default defineConfig({
   expect: { timeout: 5_000 },
 
   use: {
-    baseURL: process.env.MEDUSA_BASE_URL ?? 'http://localhost:9000',
+    baseURL: medusaBaseUrl,
     trace: isCI ? 'on-first-retry' : 'retain-on-failure',
     screenshot: 'on',
     video: 'on',
@@ -49,9 +53,39 @@ export default defineConfig({
   projects: [
     {
       name: 'chromium',
+      testDir: './tests',
       use: {
         ...devices['Desktop Chrome'],
       },
     },
+    {
+      ...defineBddProject({
+        name: 'admin',
+        features: 'features/admin/**/*.feature',
+        steps: 'steps/admin/**/*.ts',
+        tags: 'not @unscripted',
+      }),
+      use: {
+        ...devices['Desktop Chrome'],
+        baseURL: `${medusaBaseUrl}/app`,
+      },
+    },
+    // Marketplace stays out of this run until MARKETPLACE_BASE_URL is set.
+    ...(process.env.MARKETPLACE_BASE_URL
+      ? [
+          {
+            ...defineBddProject({
+              name: 'marketplace',
+              features: 'features/marketplace/**/*.feature',
+              steps: 'steps/marketplace/**/*.ts',
+              tags: 'not @unscripted',
+            }),
+            use: {
+              ...devices['Desktop Chrome'],
+              baseURL: process.env.MARKETPLACE_BASE_URL,
+            },
+          },
+        ]
+      : []),
   ],
 });
